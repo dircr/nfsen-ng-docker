@@ -43,7 +43,7 @@ RUN rm -rf tests book .github .php-cs-fixer.php .rector.php phpstan.neon phpunit
 # ── nfdump, compiled once and shared with the collector ───────────────────────
 # Same version as nfdump/Dockerfile: the UI reads the files the collector writes,
 # and nfdump's file format is only stable within a minor series.
-FROM debian:13-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS nfdump
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS nfdump
 
 ARG NFDUMP_VERSION=1.7.10
 # Same archive, same checksum as nfdump/Dockerfile: one nfdump version, verified.
