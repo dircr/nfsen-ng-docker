@@ -81,7 +81,10 @@ if [ -d "$profiles_dir" ]; then
     if [ -z "$newest" ]; then
         problem "no completed capture file under $profiles_dir"
     else
-        if find "$newest" -mmin "-$FRESH_MIN" 2>/dev/null | grep -q .; then
+        # no `find … | grep -q` here: with `set -o pipefail`, grep -q exits on the
+        # first match, find takes SIGPIPE, and the pipeline looks like a failure.
+        fresh="$(find "$newest" -mmin "-$FRESH_MIN" 2>/dev/null)"
+        if [ -n "$fresh" ]; then
             :
         else
             problem "no capture file written in the last ${FRESH_MIN} min under $profiles_dir"

@@ -108,14 +108,18 @@ else
 fi
 
 # Mode of .env: it holds the basic-auth hash, so it must not be group/world
-# readable. stat differs between BSD (macOS) and GNU, hence the probe.
+# readable. stat differs between BSD (macOS) and GNU, so try GNU first: on
+# GNU, `-f` means "file system status" and *succeeds*, printing a filesystem
+# dump instead of falling through to the BSD branch — with the probe the other
+# way round every Linux run compared that text against 600 and failed.
 if [ -f .env ]; then
-    env_mode="$(stat -f '%Lp' .env 2>/dev/null || stat -c '%a' .env 2>/dev/null)"
-    if [ -n "$env_mode" ] && [ "$env_mode" != "600" ]; then
-        record FAIL ".env mode is 0600" "is $env_mode — run: chmod 600 .env"
-    else
-        record PASS ".env mode is 0600"
-    fi
+    env_mode="$(stat -c '%a' .env 2>/dev/null || stat -f '%Lp' .env 2>/dev/null)"
+    case "$env_mode" in
+        600)       record PASS ".env mode is 0600" ;;
+        ''|*[!0-7]*) record FAIL ".env mode is 0600" \
+                       "cannot read the mode from stat (got '${env_mode:-nothing}')" ;;
+        *)         record FAIL ".env mode is 0600" "is $env_mode — run: chmod 600 .env" ;;
+    esac
 fi
 
 # A placeholder hash lets the stack look configured while the password is
@@ -215,12 +219,24 @@ case "$hash_prefix" in
 esac
 
 # The UI port must never be published: the app has no authentication of its own.
-if [ -n "$(docker compose port nfsen 9000 2>/dev/null)" ]; then
-    record FAIL "app port 9000 is not published" \
-        "remove the ports: entry for nfsen — Caddy is the only way in"
-else
-    record PASS "app port 9000 is not published"
-fi
+# `docker compose port nfsen 9000` looked like the obvious probe, but compose
+# versions disagree about a port that is `expose`d and not published (the CI
+# runner reports one, this machine reports nothing), so ask the daemon for the
+# bindings it actually created.
+bindings_for() { # bindings_for <service> -> "port/proto ..." actually published
+    local id
+    id="$(container_id "$1")"
+    [ -n "$id" ] || { printf 'no-container'; return; }
+    docker inspect -f '{{range $p, $b := .HostConfig.PortBindings}}{{$p}} {{end}}' \
+        "$id" 2>/dev/null | tr -d '\n'
+}
+published="$(bindings_for nfsen)"
+case "$published" in
+    no-container) record FAIL "app port 9000 is not published" "the nfsen container is not running" ;;
+    '')           record PASS "app port 9000 is not published" ;;
+    *)            record FAIL "app port 9000 is not published" \
+                      "remove the ports: entry for nfsen (published: ${published% }) — Caddy is the only way in" ;;
+esac
 
 # A long-running container can keep a stale view of its bind mount, in which
 # case it serves a config that is no longer in the repo and `caddy reload`
@@ -243,7 +259,11 @@ esac
 
 # HTTP/3 is disabled on purpose: the host publishes no UDP for it, so Caddy
 # must not advertise an h3 endpoint that cannot be reached.
-if curl "${CURL_TLS_OPTS[@]}" -s -D - -o /dev/null --max-time 10 "$CADDY_URL" 2>/dev/null | grep -qi '^alt-svc:'; then
+tls_headers="$(curl "${CURL_TLS_OPTS[@]}" -s -D - -o /dev/null --max-time 10 "$CADDY_URL" 2>/dev/null)"
+# No `cmd | grep -q` anywhere in this file: with `set -o pipefail`, grep -q exits
+# as soon as it matches, the writer takes SIGPIPE, and the pipeline reports a
+# failure that has nothing to do with the answer.
+if grep -qi '^alt-svc:' <<< "$tls_headers"; then
     record FAIL "no unreachable alt-svc advertisement" \
         "Caddy advertises HTTP/3 on a port that is not published"
 else
@@ -304,14 +324,14 @@ if [ -n "$PASSWORD" ]; then
         missing=""
         for h in x-content-type-options x-frame-options referrer-policy \
                  permissions-policy content-security-policy; do
-            printf '%s' "$hdrs" | grep -qi "^${h}:" || missing="$missing $h"
+            grep -qi "^${h}:" <<< "$hdrs" || missing="$missing $h"
         done
         if [ -z "$missing" ]; then
             record PASS "security headers present"
         else
             record FAIL "security headers present" "missing:$missing"
         fi
-        if printf '%s' "$hdrs" | grep -qi '^server:'; then
+        if grep -qi '^server:' <<< "$hdrs"; then
             record FAIL "Server header suppressed" "the -Server directive did not take effect"
         else
             record PASS "Server header suppressed"

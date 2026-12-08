@@ -19,6 +19,13 @@ name: ci
 # Action versions are major tags on purpose: pinning by SHA is better, but the
 # SHAs cannot be verified from this repository, and a wrong SHA breaks CI
 # silently. If you want SHA pins, let Dependabot do it (it understands both).
+#
+# The tool images in `docker run` are pinned to exact versions instead, because a
+# moved `:stable`/`:latest` tag changes the checks without a commit here: on
+# 2026-12-06 koalaman/shellcheck:stable rolled to 0.12.0, started reporting
+# SC2337 (`grep -q` in a pipefail pipeline), and turned `lint` red on a branch
+# that only bumped a composer digest. Bump these deliberately, alongside the
+# fixes the new release asks for.
 
 on:
   push:
@@ -41,12 +48,12 @@ jobs:
 
       - name: hadolint (both Dockerfiles)
         run: |
-          docker run --rm -v "$PWD:/repo:ro" hadolint/hadolint:latest \
+          docker run --rm -v "$PWD:/repo:ro" hadolint/hadolint:v2.16.1 \
             hadolint /repo/nfdump/Dockerfile /repo/nfsen-ng/Dockerfile
 
       - name: shellcheck (scripts + entrypoints)
         run: |
-          docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:stable -x -S warning \
+          docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:v0.12.0 -x -S warning \
             /mnt/scripts/validate-sources.sh \
             /mnt/scripts/smoke-test.sh \
             /mnt/scripts/watch-alerts.sh \
@@ -93,7 +100,7 @@ jobs:
         run: |
           for image in nfsen-ng-docker-nfsen nfsen-ng-docker-nfdump; do
             docker save "$image:latest" -o "/tmp/$image.tar"
-            docker run --rm -v "/tmp/$image.tar:/img.tar:ro" aquasec/trivy:latest image \
+            docker run --rm -v "/tmp/$image.tar:/img.tar:ro" aquasec/trivy:0.77.0 image \
               --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --input /img.tar
           done
 
