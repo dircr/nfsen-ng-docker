@@ -74,7 +74,7 @@ RUN set -eux; \
     make install
 
 # ── runtime ──────────────────────────────────────────────────────────────────
-FROM php:8.4-cli@sha256:6b13a8678b38ca38e4e3950be57b664ed8c8706131a0586111f68792aede4c58
+FROM php:8.6-cli@sha256:9bc69093cdff73d2dcf12bc34f4c308b8496a27dc3e6a4d0c332877289c6bf13
 
 LABEL org.opencontainers.image.title="nfsen-ng" \
       org.opencontainers.image.description="nfsen-ng UI on php-via/OpenSwoole with nfdump" \
