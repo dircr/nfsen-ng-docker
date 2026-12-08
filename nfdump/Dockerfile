@@ -5,9 +5,10 @@
 # the same version in both images also removes the version-parity question
 # entirely: there is exactly one nfdump in the stack.
 #
-# Base images are pinned by digest so two builds of the same commit produce the
-# same bytes and an account compromise at the registry cannot swap the image
-# under an unchanged tag. Bump a digest together with its comment.
+# Base images are pinned by digest so an account compromise at the registry
+# cannot swap the image under an unchanged tag. The pin is not a byte-for-byte
+# guarantee: the packages come from apt repositories that keep moving (see the
+# upgrade note in the runtime stages). Bump a digest together with its comment.
 FROM debian:13-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS build
 
 ARG NFDUMP_VERSION=1.7.10
@@ -53,9 +54,16 @@ ARG NFDUMP_VERSION=1.7.10
 # picked up by configure when present) + procps for pgrep in the healthcheck.
 #   DL3008: packages are deliberately unpinned (Debian stable + security
 #           updates); the nfdump version is asserted below instead.
-# hadolint ignore=DL3008
+#   DL3005: the upgrade is deliberate. Pinning the base image by digest freezes
+#           *its* packages at the day that digest was built, and Debian ships
+#           security fixes as point releases (3.5.10-1~deb13u1, +deb13u1) rather
+#           than patching in place — `apt-get install` only upgrades what it is
+#           asked for, so libssl3t64/libzstd1 kept their vulnerable build and the
+#           CI trivy gate failed on CVEs the image could already have fixed.
+# hadolint ignore=DL3008,DL3005
 RUN set -eux; \
     apt-get update; \
+    apt-get upgrade -y --no-install-recommends; \
     apt-get install -y --no-install-recommends \
         libbz2-1.0 zlib1g libssl3t64 libzstd1 procps; \
     rm -rf /var/lib/apt/lists/*

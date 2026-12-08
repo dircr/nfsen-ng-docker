@@ -85,9 +85,17 @@ ARG NFDUMP_VERSION=1.7.10
 
 #   DL3008: packages are deliberately unpinned (Debian stable + security
 #           updates); the nfdump and extension versions are asserted below.
-# hadolint ignore=DL3008
+#   DL3005: the upgrade is deliberate. The digest pin freezes the base image's own
+#           packages at the day it was built, and Debian ships security fixes as
+#           point releases (+deb13u2, 3.5.10-1~deb13u1) rather than patching in
+#           place, so `apt-get install` left libkrb5-*/libssl3t64/linux-libc-dev at
+#           their vulnerable versions and the CI trivy gate failed with 221 findings.
+#           The upgrade runs before install-php-extensions so no -dev package is
+#           replaced after compilation.
+# hadolint ignore=DL3008,DL3005
 RUN set -eux; \
     apt-get update; \
+    apt-get upgrade -y --no-install-recommends; \
     apt-get install -y --no-install-recommends \
         ca-certificates curl netbase bind9-host procps unzip; \
     rm -rf /var/lib/apt/lists/*
