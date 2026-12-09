@@ -31,6 +31,16 @@ updates:
       interval: weekly
     commit-message:
       prefix: docker
+    ignore:
+      # Only 8.4.x digests are useful here. rrd 2.0.4 — the release the
+      # extension installer picks — does not compile against PHP 8.5+ (the
+      # zend_object handler API it uses is gone), and nfsen-ng 1.x targets 8.4.
+      # A new PHP minor is a migration: an rrd that supports it, or no RRD
+      # backend at all. See PR #10, closed for exactly this reason.
+      - dependency-name: php
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: "/"
