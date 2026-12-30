@@ -9,7 +9,7 @@
 # cannot swap the image under an unchanged tag. The pin is not a byte-for-byte
 # guarantee: the packages come from apt repositories that keep moving (see the
 # upgrade note in the runtime stages). Bump a digest together with its comment.
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS build
 
 ARG NFDUMP_VERSION=1.7.10
 # sha256 of the tag archive, verified before unpacking: the tag is mutable, the
@@ -42,7 +42,7 @@ RUN set -eux; \
     make -j"$(nproc)"; \
     make install
 
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 LABEL org.opencontainers.image.title="nfdump collector" \
       org.opencontainers.image.description="NetFlow/sFlow collector (nfcapd/sfcapd)" \
       org.opencontainers.image.source="https://github.com/dircr/nfsen-ng-docker" \
