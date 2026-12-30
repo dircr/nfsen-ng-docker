@@ -43,7 +43,7 @@ RUN rm -rf tests book .github .php-cs-fixer.php .rector.php phpstan.neon phpunit
 # ── nfdump, compiled once and shared with the collector ───────────────────────
 # Same version as nfdump/Dockerfile: the UI reads the files the collector writes,
 # and nfdump's file format is only stable within a minor series.
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS nfdump
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS nfdump
 
 ARG NFDUMP_VERSION=1.7.10
 # Same archive, same checksum as nfdump/Dockerfile: one nfdump version, verified.
@@ -74,7 +74,7 @@ RUN set -eux; \
     make install
 
 # ── runtime ──────────────────────────────────────────────────────────────────
-FROM php:8.4-cli@sha256:150f2510d8d74a01a9dffa2fcaf1ec59050b9b8d6cf5c29ffa32b668f4fa0f01
+FROM php:8.4-cli@sha256:d651ca5519da2540f5c7c90488f6e6296a8a768abe6d379a6f53b73d5c413b89
 
 LABEL org.opencontainers.image.title="nfsen-ng" \
       org.opencontainers.image.description="nfsen-ng UI on php-via/OpenSwoole with nfdump" \
