@@ -6,3 +6,4 @@ logs/
 .env
 .pi
 scripts/runtime-audit.sh
+.safehouse
